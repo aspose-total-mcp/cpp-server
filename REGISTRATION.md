@@ -4,27 +4,15 @@
 
 | Component | Branch | Commit |
 | --- | --- | --- |
-| `engine` | `codex/total-cpp-serving` | `e917d8cc1dbff142ba67cc6b45e75c271c8daa16` |
-| `plugins/words-cpp` | `main` | `23366c7be8f233b1f2ebd39991f6fa608cdabe65` |
+| `engine` | `main` | `accc73694b645d067bd8cded6ef508a575012938` |
+| `plugins/words-cpp` | `main` | `2987d7792fe09a5a346ea1c17ba0ee772ce177fd` |
 | `plugins/tex-cpp` | `main` | `13e0d67214558c4711338937a3dc8d7b40429889` |
+| `plugins/cells-cpp` | `main` | `bc93465bc1ac7e46d70d8bccb32bbe615ac0e322` |
 
-The shared engine URL is `https://github.com/aspose-core-mcp/context-engine.git`. The Total .NET server is a deployment reference, not engine source. All remote branch references are fetched; nested corpus submodules are not initialized. The parent still pins exact component revisions.
+## Verification
 
-## Local verification
+[Setup](docs/setup.md) runs `scripts/verify_registration.py`. It loads the deployment catalog, checks six distinct source paths and validates documentation and API fixtures for Words, TeX and Cells. Expected API symbols include `Aspose.Words.Document`, `Aspose.TeX.TeXJob` and `Aspose.Cells.Workbook`.
 
-- Both plugin registrations, retrieval profiles and isolated workers passed.
-- Words, TeX and Total endpoint initialization identities passed with this deployment catalog.
-- Words plugin: 12 tests passed.
-- TeX plugin: 14 tests passed.
-- Example preparation and ingestion-wrapper regressions: 7 tests passed (including shell and PowerShell routing/override checks).
-- C++ endpoint regressions: 142 tests passed.
+The HTTP tests check the four endpoint identities and tool schemas. A Total query without a product filter must return separate groups for all three members. A request with `product_id=aspose.cells` must query only Cells. Unsupported products and languages must fail before retrieval.
 
-Checks used an existing Python environment against this checkout. A fresh environment installation, hosted GitHub Actions, Docker services and full ingestion were not run. A Starlette/httpx deprecation warning was non-failing.
-
-## Publication
-
-The parent Git repository is initialized and its submodule references are staged; no commit or push was performed. Its origin remote is `https://github.com/aspose-total-mcp/cpp-server.git`. The Total .NET repository is only a deployment reference.
-
-Commit and push component edits first, then commit parent references and setup/documentation changes. Preserve engine and plugin licenses; the root deployment now includes the MIT license with Aspose attribution.
-
-The deployment verification now validates both docs and API responses against the engine contract, verifies expected symbols and tool schemas, tests Total fan-out and explicit product selection, and rejects unsupported product/language scopes before retrieval.
+These checks use mocked retrieval. After [publishing each product](docs/ingestion.md), verify indexed results with a [client](docs/clients.md). Follow [component maintenance](docs/public-release.md) when changing pins.

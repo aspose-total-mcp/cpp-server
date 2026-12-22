@@ -3,7 +3,8 @@
   "language": "cpp",
   "members": [
     "aspose.words.cpp",
-    "aspose.tex.cpp"
+    "aspose.tex.cpp",
+    "aspose.cells.cpp"
   ],
   "owns_sources": false
 }
