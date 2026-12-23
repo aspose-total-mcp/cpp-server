@@ -1,6 +1,6 @@
 # Source preparation and ingestion
 
-Run all commands from the server root. Sources live in the engine workspace at distinct product-specific paths. Gist caches stay with each plugin. No Total corpus is ingested.
+Run all commands from the server root. Words and TeX use the engine workspace. Cells has a separate workspace under `workspaces/cells-cpp/`. Gist caches stay with each plugin. No Total corpus is ingested.
 
 ## Download sources
 
@@ -8,14 +8,16 @@ From the server root, use normal clones only when the destinations do not exist:
 
 ```powershell
 $env:GIT_LFS_SKIP_SMUDGE = '1'
-New-Item -ItemType Directory -Force engine/sources | Out-Null
+New-Item -ItemType Directory -Force engine/sources,workspaces/cells-cpp/sources | Out-Null
 git clone --branch master https://github.com/aspose-words-mcp/docs.git engine/sources/documentation-current
 git clone --branch main https://github.com/aspose-words-mcp/reference.git engine/sources/api-reference
 git clone --branch main https://github.com/aspose-tex-mcp/docs.git engine/sources/tex-documentation
 git clone --branch master https://github.com/aspose-tex-mcp/reference.git engine/sources/tex-api-reference
+git clone --branch master https://github.com/aspose-cells-mcp/docs.git workspaces/cells-cpp/sources/documentation-current
+git clone --branch main https://github.com/aspose-cells-mcp/reference.git workspaces/cells-cpp/sources/api-reference
 ```
 
-Stop if any clone fails. On Linux use `export GIT_LFS_SKIP_SMUDGE=1` and `mkdir -p engine/sources` before the same Git commands. Manifests select only `en/cpp` docs and `english/cpp` API references. Existing checkouts must match the manifest repositories; preserve their local work before migration.
+Stop if any clone fails. On Linux use `export GIT_LFS_SKIP_SMUDGE=1` and `mkdir -p engine/sources workspaces/cells-cpp/sources` before the same Git commands. Cells uses `english/cpp` for both sources. Words and TeX use `en/cpp` for documentation and `english/cpp` for API references. Existing checkouts must match the manifest repositories; preserve their local work before migration.
 
 ## Prepare Gists
 
@@ -28,8 +30,23 @@ if ($LASTEXITCODE -ne 0) { throw 'Words Gist preparation failed.' }
 $env:PYTHONPATH = Join-Path $PWD 'plugins/tex-cpp/src'
 & .\plugins\tex-cpp\.venv\Scripts\python.exe -m adcs_tex_cpp.gist_examples --source-root engine/sources/tex-documentation/en/cpp --cache plugins/tex-cpp/sources/gist-examples.json --resolve-history
 if ($LASTEXITCODE -ne 0) { throw 'TeX Gist preparation failed.' }
+$env:PYTHONPATH = Join-Path $PWD 'plugins/cells-cpp/src'
+& .\plugins\cells-cpp\.venv\Scripts\python.exe -m adcs_cells_cpp.gist_examples --source-root workspaces/cells-cpp/sources/documentation-current/english/cpp --cache plugins/cells-cpp/sources/gist-examples.json --resolve-history
+if ($LASTEXITCODE -ne 0) { throw 'Cells Gist preparation failed.' }
 
 ```
+
+Linux, from the server root:
+
+```sh
+PYTHONPATH=plugins/words-cpp/src plugins/words-cpp/.venv/bin/python -m adcs_words_cpp.gist_examples --source-root engine/sources/documentation-current/en/cpp --cache plugins/words-cpp/sources/gist-examples.json --resolve-history
+
+PYTHONPATH=plugins/tex-cpp/src plugins/tex-cpp/.venv/bin/python -m adcs_tex_cpp.gist_examples --source-root engine/sources/tex-documentation/en/cpp --cache plugins/tex-cpp/sources/gist-examples.json --resolve-history
+
+PYTHONPATH=plugins/cells-cpp/src plugins/cells-cpp/.venv/bin/python -m adcs_cells_cpp.gist_examples --source-root workspaces/cells-cpp/sources/documentation-current/english/cpp --cache plugins/cells-cpp/sources/gist-examples.json --resolve-history
+```
+
+Preparation requires internet access. Run each command separately and stop if it fails. Prepare caches before validation, and repeat after documentation updates to resolve newly referenced examples. Setup and ingestion do not automatically prepare the Gist caches.
 
 ## Validate, then publish
 
@@ -38,33 +55,39 @@ After preparing sources and Gist caches, validate each product. Without `--publi
 PowerShell:
 
 ```powershell
-# Validate both products separately:
+# Validate all three products separately:
 .\scripts\ingest.ps1 words --source-kind both --timeout 300
 .\scripts\ingest.ps1 tex --source-kind both --timeout 300
+.\scripts\ingest.ps1 cells --source-kind both --timeout 300
 # Continue only after successful validation:
 .\scripts\ingest.ps1 words --source-kind docs --publish --timeout 300
 .\scripts\ingest.ps1 words --source-kind apiref --publish --timeout 300
 .\scripts\ingest.ps1 tex --source-kind docs --publish --timeout 300
 .\scripts\ingest.ps1 tex --source-kind apiref --publish --timeout 300
+.\scripts\ingest.ps1 cells --source-kind docs --publish --timeout 300
+.\scripts\ingest.ps1 cells --source-kind apiref --publish --timeout 300
 ```
 
-Linux: prepare each Gist cache with `PYTHONPATH=plugins/<plugin>/src plugins/<plugin>/.venv/bin/python -m <module>.gist_examples` and the same source/cache arguments above, then run:
+Linux, after the source and Gist preparation above succeeds:
 
 ```sh
 # Validate each product:
 sh scripts/ingest.sh words --source-kind both --timeout 300
 sh scripts/ingest.sh tex --source-kind both --timeout 300
+sh scripts/ingest.sh cells --source-kind both --timeout 300
 
 # Continue only after successful validation:
 sh scripts/ingest.sh words --source-kind docs --publish --timeout 300
 sh scripts/ingest.sh words --source-kind apiref --publish --timeout 300
 sh scripts/ingest.sh tex --source-kind docs --publish --timeout 300
 sh scripts/ingest.sh tex --source-kind apiref --publish --timeout 300
+sh scripts/ingest.sh cells --source-kind docs --publish --timeout 300
+sh scripts/ingest.sh cells --source-kind apiref --publish --timeout 300
 ```
 
 Stop on failures and do not run overlapping ingestion. There is no separate Total ingestion. `sh` runs the wrapper without requiring executable permission.
 
-The `words` and `tex` selectors choose the corresponding C++ plugin. Use `sh scripts/ingest.sh tex` on Linux or `.\scripts\ingest.ps1 tex` in PowerShell for TeX; replace `tex` with `words` for Words. Omitting the selector still targets Words. Workspace, catalog and interpreter overrides are rejected.
+Choose `words`, `tex` or `cells`. Omitting the selector targets Words. The wrappers set the catalog, interpreter and workspace for each product. Use `workspaces/cells-cpp` as the workspace when inspecting queued Cells jobs.
 
 <a id="complete-words-examples"></a>
 
@@ -99,7 +122,7 @@ sh scripts/ingest-words-examples.sh --timeout 300
 sh scripts/ingest-words-examples.sh --publish --timeout 300
 ```
 
-These commands prepare the examples before invoking the existing Words docs pipeline. They do not publish an examples-only replacement snapshot, re-ingest API references, or touch TeX. Once prepared, ordinary Words `--source-kind docs` or `both` ingestion also includes these pages. The TeX source configuration is unchanged.
+These commands prepare the examples before invoking the existing Words docs pipeline. They do not publish an examples-only replacement snapshot, re-ingest API references, or touch TeX or Cells. Once prepared, ordinary Words `--source-kind docs` or `both` ingestion also includes these pages. The TeX and Cells source configurations are unchanged.
 
 After publication, test `query_docs` on the Words C++ endpoint with focused queries such as `DocumentBuilder heading table complete C++ source includes` or `ExDocumentBuilder source includes`. The new source is documentation retrieval content; `get_symbol` still reads the separate structured API-reference store. Retrieval ranking and Copilot header accuracy are not guaranteed by ingestion alone. A complete source file from the upstream test suite may require its project, helpers and data; compile generated programs against the intended SDK separately.
 

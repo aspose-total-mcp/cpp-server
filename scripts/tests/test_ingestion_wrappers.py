@@ -14,7 +14,7 @@ class IngestionWrappers(unittest.TestCase):
             def run(name,args):
                 command=([shell,'-NoProfile','-File'] if extension=='ps1' else [shell])+[str(scripts/f'{name}.{extension}'),*args]
                 return subprocess.run(command,capture_output=True,text=True,timeout=20)
-            cases = [('ingest',[],'words'),('ingest',['words'],'words'),('ingest',['tex'],'tex')]
+            cases = [('ingest',[],'words'),('ingest',['words'],'words'),('ingest',['tex'],'tex'),('ingest',['cells'],'cells')]
             for name,args,product in cases:
                 with self.subTest(name=name,args=args):
                     result=run(name,args+['--source-kind','docs'])
@@ -22,10 +22,11 @@ class IngestionWrappers(unittest.TestCase):
                     values=json.loads(result.stdout) if extension=='ps1' else result.stdout.splitlines()
                     self.assertIn('aspose.'+product+'.cpp',values)
                     expected_root = subprocess.check_output([shell, '-c', 'pwd'], cwd=root, text=True).strip() if extension == 'sh' else str(root).replace('\\', '/')
-                    self.assertEqual(values[values.index('--workspace') + 1].replace('\\', '/'), expected_root + '/engine')
+                    self.assertEqual(values[values.index('--workspace') + 1].replace('\\', '/'), expected_root + ('/workspaces/cells-cpp' if product == 'cells' else '/engine'))
+                    self.assertIn(f'/plugins/{product}-cpp/.venv/', values[values.index('--python') + 1].replace('\\','/'))
                     self.assertIn('--source-kind',values)
             for name in names:
-                for args in (['--workspace','elsewhere'],['--catalog=other.json'],['--python','other-python']):
+                for args in (['total'],['cells','--workspace','elsewhere'],['--workspace','elsewhere'],['--catalog=other.json'],['--python','other-python']):
                     with self.subTest(name=name,args=args):
                         result=run(name,args)
                         self.assertNotEqual(result.returncode,0)
