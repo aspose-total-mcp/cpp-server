@@ -4,11 +4,14 @@ Use your deployed endpoint. For the README's local launch:
 
 | Scope | URL |
 | --- | --- |
-| Total (Words + TeX) | `http://127.0.0.1:18082/total/cpp/mcp/v1/streamable-http` |
+| Total (Words + TeX + Cells) | `http://127.0.0.1:18082/total/cpp/mcp/v1/streamable-http` |
 | Words | `http://127.0.0.1:18082/words/cpp/mcp/v1/streamable-http` |
 | TeX | `http://127.0.0.1:18082/tex/cpp/mcp/v1/streamable-http` |
+| Cells | `http://127.0.0.1:18082/cells/cpp/mcp/v1/streamable-http` |
 
-All three are served by one engine process. Total initializes as `aspose-total-cpp-mcp`. Its tools allow Words and TeX C++ only. Omit `product_id` to query both members; pass `aspose.words` or `aspose.tex` to select one. `aspose.total` is the endpoint identity, not an ingestible product or a valid member filter. Results are returned by product rather than treating the corpora as one product.
+All four endpoints are served by one engine process. Total initializes as `aspose-total-cpp-mcp`. Its tools allow Words, TeX and Cells for C++. Omit `product_id` to query all three members; pass `aspose.words`, `aspose.tex` or `aspose.cells` to select one. `aspose.total` is the endpoint identity, not an ingestible product or a valid member filter. Results are returned by product rather than treating the corpora as one product.
+
+To check spreadsheet retrieval, call `get_symbol` with `product_id` set to `aspose.cells` and `symbol_fqn` set to `Aspose.Cells.Workbook.Save`. Check for C++ signatures and links under `https://reference.aspose.com/cells/cpp/`.
 
 ## VS Code Copilot
 

@@ -1,12 +1,12 @@
 # Setup and runtime configuration
 
-Run `sh scripts/setup.sh` from the repository root. Set `PYTHON=/path/to/python3.12` to choose an interpreter. It initializes `engine`, `plugins/words-cpp`, and `plugins/tex-cpp` without nested source submodules. The engine uses `.venv`; each standard-library plugin has its own `.venv`.
+Run `sh scripts/setup.sh` from the repository root. Set `PYTHON=/path/to/python3.12` to choose an interpreter. It initializes `engine`, `plugins/words-cpp`, `plugins/tex-cpp` and `plugins/cells-cpp` without nested source submodules. The engine uses `.venv`; each standard-library plugin has its own `.venv`.
 
 ## Registration
 
-Both plugins are already registered in the deployment catalog. `total-cpp.json` defines a C++ composition with Words and TeX and `owns_sources: false`. No shared context-engine repository change or extra registration is required.
+All three plugins are already registered in the deployment catalog. `total-cpp.json` defines a C++ composition with Words, TeX and Cells and `owns_sources: false`. No shared context-engine repository change or extra registration is required.
 
-Both C++ manifests supply retrieval profiles; TeX has no Words-specific ranking rules. `scripts/run-engine.sh` sets `ADCS_PRODUCT_PLUGIN_CATALOG` and `ADCS_RETRIEVAL_PLUGIN_CATALOG` to the deployment catalog and runs commands from `engine/`.
+Each C++ manifest supplies a retrieval profile. `scripts/run-engine.sh` sets `ADCS_PRODUCT_PLUGIN_CATALOG` and `ADCS_RETRIEVAL_PLUGIN_CATALOG` to the deployment catalog and runs commands from `engine/`.
 
 ## Runtime stores
 
@@ -16,7 +16,7 @@ The engine's `make infra-up` provides development backing services. Review its e
 
 ## Ingestion workspace
 
-Both plugins use `engine/` as their workspace. Words uses `sources/documentation-current` and `sources/api-reference`; TeX uses `sources/tex-documentation` and `sources/tex-api-reference`. Registration checks all four resolved paths for overlap and confinement. Unlike the .NET manifests, these C++ paths do not collide, so separate workspaces are not required. Gist caches remain under each plugin's `sources/` directory.
+Words and TeX use `engine/`. Cells uses `workspaces/cells-cpp/` because its manifest uses the same relative checkout names as Words. The [ingestion wrappers](ingestion.md) select the correct workspace and interpreter. Registration checks that all six source paths are distinct. Keep each Gist cache in its own plugin directory.
 
 Queued workers must see the same absolute plugin, source, cache, catalog and interpreter paths. Keep revisions stable while jobs are pending. Container deployments must mount those paths explicitly.
 
